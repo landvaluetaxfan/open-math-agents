@@ -1,337 +1,320 @@
 import OMAStatements.S_oeis_a386829
+import Mathlib
 
-open scoped BigOperators
+open Finset
 
-namespace OMA.S_oeis_a386829_proof
+namespace OMA.ZB
 
-private noncomputable def c (n k : ℕ) : ℚ :=
-  (n.choose k : ℚ) * 3 ^ k * 2 ^ (n - k)
+noncomputable def Hh (k d : ℕ) : ℚ :=
+  (3 : ℚ) ^ k * 2 ^ d * ((2 * k + 2 * d + 1).factorial : ℚ) /
+    ((k.factorial : ℚ) * (d.factorial : ℚ) * ((k + d).factorial : ℚ) * ((k + 2 * d + 1 : ℕ) : ℚ))
 
-private noncomputable def I (n : ℕ) : ℚ :=
-  ∑ k ∈ Finset.range (n + 1), c n k / (2 * (n : ℚ) + 1 - k)
+noncomputable def R0 (k d : ℚ) : ℚ := (-200*d^4*k - 428*d^3*k^2 - 1408*d^3*k - 342*d^2*k^3 - 2216*d^2*k^2 - 3686*d^2*k - 121*d*k^4 - 1160*d*k^3 - 3763*d*k^2 - 4292*d*k - 16*k^5 - 202*k^4 - 960*k^3 - 2102*k^2 - 1904*k) / (4*(2*d + k + 2)*(2*d + k + 3)*(2*d + k + 4)*(2*d + 2*k + 5))
+noncomputable def R1 (k d : ℚ) : ℚ := (-200*d^4*k - 200*d^4 - 428*d^3*k^2 - 1464*d^3*k - 1036*d^3 - 342*d^2*k^3 - 1958*d^2*k^2 - 3552*d^2*k - 1936*d^2 - 121*d*k^4 - 960*d*k^3 - 2769*d*k^2 - 3486*d*k - 1556*d - 16*k^5 - 161*k^4 - 626*k^3 - 1199*k^2 - 1174*k - 456) / (4*(2*d + k + 1)*(2*d + k + 2)*(2*d + k + 3)*(2*d + 2*k + 5))
 
-private lemma succ_mul_choose_eq' (n k : ℕ) :
-    (n + 1) * n.choose k = (k + 1) * (n + 1).choose (k + 1) := by
-  by_cases hk : k ≤ n
-  · rw [Nat.choose_succ_succ, mul_add, mul_comm (k + 1) (n.choose (k + 1)),
-      Nat.choose_succ_right_eq n k]
-    calc
-      (n + 1) * n.choose k = (k + 1 + (n - k)) * n.choose k := by congr 1; omega
-      _ = (k + 1) * n.choose k + n.choose k * (n - k) := by ring
-  · have h1 : n.choose k = 0 := Nat.choose_eq_zero_of_lt (by omega)
-    have h2 : (n + 1).choose (k + 1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-    rw [h1, h2, mul_zero, mul_zero]
+theorem ptwise (k d : ℕ) :
+    2 * ((k : ℚ) + d + 2) * Hh k (d + 2) + (-31 * ((k : ℚ) + d + 2) + 20) * Hh k (d + 1)
+      + (-180 * ((k : ℚ) + d + 2) + 90) * Hh k d
+      = R1 k d * Hh (k + 1) (d + 1) - R0 k d * Hh k (d + 2) := by
+  have a5 : ((2 * k + 2 * (d + 2) + 1).factorial : ℚ)
+      = (2 * k + 2 * d + 5) * ((2 * k + 2 * d + 4) * ((2 * k + 2 * d + 3) * ((2 * k + 2 * d + 2)
+        * ((2 * k + 2 * d + 1).factorial : ℚ)))) := by
+    rw [show 2 * k + 2 * (d + 2) + 1 = (2 * k + 2 * d + 1) + 1 + 1 + 1 + 1 by ring]
+    simp only [Nat.factorial_succ]
+    push_cast
+    ring
+  have a5' : ((2 * (k + 1) + 2 * (d + 1) + 1).factorial : ℚ)
+      = (2 * k + 2 * d + 5) * ((2 * k + 2 * d + 4) * ((2 * k + 2 * d + 3) * ((2 * k + 2 * d + 2)
+        * ((2 * k + 2 * d + 1).factorial : ℚ)))) := by
+    rw [show 2 * (k + 1) + 2 * (d + 1) + 1 = (2 * k + 2 * d + 1) + 1 + 1 + 1 + 1 by ring]
+    simp only [Nat.factorial_succ]
+    push_cast
+    ring
+  have a3 : ((2 * k + 2 * (d + 1) + 1).factorial : ℚ)
+      = (2 * k + 2 * d + 3) * ((2 * k + 2 * d + 2) * ((2 * k + 2 * d + 1).factorial : ℚ)) := by
+    rw [show 2 * k + 2 * (d + 1) + 1 = (2 * k + 2 * d + 1) + 1 + 1 by ring]
+    simp only [Nat.factorial_succ]
+    push_cast
+    ring
+  have d2 : (((d + 2).factorial : ℕ) : ℚ) = (d + 2) * ((d + 1) * (d.factorial : ℚ)) := by
+    simp only [Nat.factorial_succ]; push_cast; ring
+  have d1 : (((d + 1).factorial : ℕ) : ℚ) = (d + 1) * (d.factorial : ℚ) := by
+    simp only [Nat.factorial_succ]; push_cast; ring
+  have k1 : (((k + 1).factorial : ℕ) : ℚ) = (k + 1) * (k.factorial : ℚ) := by
+    simp only [Nat.factorial_succ]; push_cast; ring
+  have e2 : (((k + (d + 2)).factorial : ℕ) : ℚ) = (k + d + 2) * ((k + d + 1) * ((k + d).factorial : ℚ)) := by
+    rw [show k + (d + 2) = (k + d) + 1 + 1 by ring]
+    simp only [Nat.factorial_succ]; push_cast; ring
+  have e1 : (((k + (d + 1)).factorial : ℕ) : ℚ) = (k + d + 1) * ((k + d).factorial : ℚ) := by
+    rw [show k + (d + 1) = (k + d) + 1 by ring]
+    simp only [Nat.factorial_succ]; push_cast; ring
+  have e2' : (((k + 1 + (d + 1)).factorial : ℕ) : ℚ) = (k + d + 2) * ((k + d + 1) * ((k + d).factorial : ℚ)) := by
+    rw [show k + 1 + (d + 1) = (k + d) + 1 + 1 by ring]
+    simp only [Nat.factorial_succ]; push_cast; ring
+  have hA : ((2 * k + 2 * d + 1).factorial : ℚ) ≠ 0 := by positivity
+  have hB : (k.factorial : ℚ) ≠ 0 := by positivity
+  have hC : (d.factorial : ℚ) ≠ 0 := by positivity
+  have hE : ((k + d).factorial : ℚ) ≠ 0 := by positivity
+  unfold Hh R0 R1
+  rw [a5, a5', a3, d2, d1, k1, e2, e1, e2']
+  push_cast
 
-private lemma sum_c (n : ℕ) : ∑ k ∈ Finset.range (n + 1), c n k = (5 : ℚ) ^ n := by
-  have h := add_pow (3 : ℚ) 2 n
-  have h5 : (3 + 2 : ℚ) ^ n = (5 : ℚ) ^ n := by norm_num
-  rw [h5] at h
-  rw [h]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  unfold c
+  have p0 : ((2 * (d : ℚ) + k + 1) : ℚ) ≠ 0 := by positivity
+  have p1 : ((2 * (d : ℚ) + k + 2) : ℚ) ≠ 0 := by positivity
+  have p2 : ((2 * (d : ℚ) + k + 3) : ℚ) ≠ 0 := by positivity
+  have p3 : ((2 * (d : ℚ) + k + 4) : ℚ) ≠ 0 := by positivity
+  have p4 : ((2 * (d : ℚ) + 2 * k + 5) : ℚ) ≠ 0 := by positivity
+  have p5 : ((2 * (d : ℚ) + k + 5) : ℚ) ≠ 0 := by positivity
+  have p6 : ((2 * (d : ℚ) + 2 * k + 7) : ℚ) ≠ 0 := by positivity
+  have p7 : (((k : ℚ) + 2 * d + 1) : ℚ) ≠ 0 := by positivity
+  have p8 : (((k : ℚ) + 2 * (d + 1) + 1) : ℚ) ≠ 0 := by positivity
+  have p9 : (((k : ℚ) + 2 * (d + 2) + 1) : ℚ) ≠ 0 := by positivity
+  have p10 : (((k : ℚ) + 1 + 2 * (d + 1) + 1) : ℚ) ≠ 0 := by positivity
+  have q1 : (((k : ℚ) + 1) : ℚ) ≠ 0 := by positivity
+  have q2 : (((d : ℚ) + 1) : ℚ) ≠ 0 := by positivity
+  have q3 : (((d : ℚ) + 2) : ℚ) ≠ 0 := by positivity
+  have q4 : (((k : ℚ) + d + 1) : ℚ) ≠ 0 := by positivity
+  have q5 : (((k : ℚ) + d + 2) : ℚ) ≠ 0 := by positivity
+  field_simp
   ring
 
-private lemma c_succ_n (n j : ℕ) (hn : 1 ≤ n) (hj : j < n) :
-    (j + 1 : ℚ) * c n (j + 1) = 3 * (n : ℚ) * c (n - 1) j := by
-  unfold c
-  have hnat : (j + 1) * n.choose (j + 1) = n * (n - 1).choose j := by
-    have h := succ_mul_choose_eq' (n - 1) j
-    have hm : n - 1 + 1 = n := by omega
-    rw [hm] at h
-    exact h.symm
-  have hcast := congrArg (Nat.cast (R := ℚ)) hnat
-  push_cast at hcast
-  have hsub : n - (j + 1) = (n - 1) - j := by omega
-  rw [hsub]
-  calc
-    (j + 1 : ℚ) * ((n.choose (j + 1) : ℚ) * 3 ^ (j + 1) * 2 ^ ((n - 1) - j))
-      = ((j + 1 : ℚ) * (n.choose (j + 1) : ℚ)) * (3 * 3 ^ j) * 2 ^ ((n - 1) - j) := by
-          rw [pow_succ']; ring
-    _ = ((n : ℚ) * ((n - 1).choose j : ℚ)) * (3 * 3 ^ j) * 2 ^ ((n - 1) - j) := by rw [hcast]
-    _ = 3 * (n : ℚ) * (((n - 1).choose j : ℚ) * 3 ^ j * 2 ^ ((n - 1) - j)) := by ring
+theorem R_shift (k d : ℕ) : R0 ((k : ℚ) + 1) (d : ℚ) = R1 (k : ℚ) ((d : ℚ) + 1) := by
+  unfold R0 R1
+  have p1 : (2 * (d : ℚ) + k + 3) ≠ 0 := by positivity
+  have p2 : (2 * (d : ℚ) + k + 4) ≠ 0 := by positivity
+  have p3 : (2 * (d : ℚ) + k + 5) ≠ 0 := by positivity
+  have p4 : (2 * (d : ℚ) + 2 * k + 7) ≠ 0 := by positivity
+  have p5 : (2 * ((d : ℚ) + 1) + k + 1) ≠ 0 := by positivity
+  have p6 : (2 * ((d : ℚ) + 1) + k + 2) ≠ 0 := by positivity
+  have p7 : (2 * ((d : ℚ) + 1) + k + 3) ≠ 0 := by positivity
+  have p8 : (2 * ((d : ℚ) + 1) + 2 * k + 5) ≠ 0 := by positivity
+  have p9 : (2 * (d : ℚ) + (k + 1) + 2) ≠ 0 := by positivity
+  have p10 : (2 * (d : ℚ) + (k + 1) + 3) ≠ 0 := by positivity
+  have p11 : (2 * (d : ℚ) + (k + 1) + 4) ≠ 0 := by positivity
+  have p12 : (2 * (d : ℚ) + 2 * (k + 1) + 5) ≠ 0 := by positivity
+  field_simp
+  ring
 
-private lemma c_step (m j : ℕ) (hj : j ≤ m) :
-    2 * (j + 1 : ℚ) * c m (j + 1) = 3 * ((m : ℚ) - j) * c m j := by
-  unfold c
-  by_cases hlt : j < m
-  · have hnat : m.choose (j + 1) * (j + 1) = m.choose j * (m - j) :=
-      Nat.choose_succ_right_eq m j
-    have hcast := congrArg (Nat.cast (R := ℚ)) hnat
-    push_cast at hcast
-    rw [Nat.cast_sub (by omega)] at hcast
-    have hpow2 : (2 : ℚ) ^ (m - j) = 2 * (2 : ℚ) ^ (m - (j + 1)) := by
-      have hm : m - j = (m - (j + 1)) + 1 := by omega
-      rw [hm, pow_succ']
-    calc
-      2 * (j + 1 : ℚ) * ((m.choose (j + 1) : ℚ) * 3 ^ (j + 1) * 2 ^ (m - (j + 1)))
-        = ((m.choose (j + 1) : ℚ) * (j + 1 : ℚ)) * (3 * 3 ^ j) * (2 * 2 ^ (m - (j + 1))) := by
-            rw [pow_succ']; ring
-      _ = ((m.choose j : ℚ) * ((m : ℚ) - j)) * (3 * 3 ^ j) * 2 ^ (m - j) := by
-            rw [hcast, ← hpow2]
-      _ = 3 * ((m : ℚ) - j) * ((m.choose j : ℚ) * 3 ^ j * 2 ^ (m - j)) := by ring
-  · have hjeq : j = m := by omega
-    subst hjeq
-    rw [Nat.choose_eq_zero_of_lt (by omega)]
-    simp
+noncomputable def Fq (m k : ℕ) : ℚ :=
+  if k ≤ m then (3 : ℚ) ^ k * 2 ^ (m - k) * ((2 * m + 1).choose k : ℚ) * ((2 * m - k).choose (m - k) : ℚ) else 0
 
-private lemma choose_identity (n k : ℕ) (hk : k ≤ n) :
-    (2 * n + 1 - k) * ((2 * n + 1).choose k * (2 * n - k).choose (n - k)) =
-      (2 * n + 1) * ((2 * n).choose n * n.choose k) := by
-  have h1 : (2 * n + 1 - k) * (2 * n + 1).choose k = (2 * n + 1) * (2 * n).choose k := by
-    have hk2 : k ≤ 2 * n + 1 := by omega
-    have hsym := Nat.choose_symm hk2
-    have hsuc := succ_mul_choose_eq' (2 * n) (2 * n - k)
-    have hsub : 2 * n + 1 - k = (2 * n - k) + 1 := by omega
-    rw [hsub] at hsym ⊢
-    rw [← hsym, ← hsuc]
-    have hsym2 : (2 * n).choose (2 * n - k) = (2 * n).choose k := Nat.choose_symm (by omega)
-    rw [hsym2]
-  have h2 : (2 * n).choose n * n.choose k = (2 * n).choose k * (2 * n - k).choose (n - k) :=
-    Nat.choose_mul hk
-  calc
-    (2 * n + 1 - k) * ((2 * n + 1).choose k * (2 * n - k).choose (n - k))
-      = ((2 * n + 1 - k) * (2 * n + 1).choose k) * (2 * n - k).choose (n - k) := by ring
-    _ = ((2 * n + 1) * (2 * n).choose k) * (2 * n - k).choose (n - k) := by rw [h1]
-    _ = (2 * n + 1) * ((2 * n).choose k * (2 * n - k).choose (n - k)) := by ring
-    _ = (2 * n + 1) * ((2 * n).choose n * n.choose k) := by rw [h2]
-
-private lemma a_eq_mul_I (n : ℕ) :
-    (OMA.S_oeis_a386829.a n : ℚ) =
-      (2 * (n : ℚ) + 1) * ((2 * n).choose n : ℚ) * I n := by
-  unfold OMA.S_oeis_a386829.a I c
+theorem Fq_eq (k d : ℕ) : Fq (k + d) k = Hh k d := by
+  unfold Fq Hh
+  rw [if_pos (by omega)]
+  have e1 : k + d - k = d := by omega
+  have e2 : 2 * (k + d) + 1 - k = k + 2 * d + 1 := by omega
+  have e3 : 2 * (k + d) - k = k + 2 * d := by omega
+  have e4 : k + 2 * d - d = k + d := by omega
+  rw [e1, e3, Nat.cast_choose ℚ (show k ≤ 2 * (k + d) + 1 by omega),
+    Nat.cast_choose ℚ (show d ≤ k + 2 * d by omega), e2, e4]
+  have f1 : ((k + 2 * d + 1).factorial : ℚ) = ((k : ℚ) + 2 * d + 1) * ((k + 2 * d).factorial : ℚ) := by
+    simp only [Nat.factorial_succ]; push_cast; ring
+  rw [f1]
   push_cast
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hk_le : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  have hden : (2 * (n : ℚ) + 1 - (k : ℚ)) ≠ 0 := by
-    have : (k : ℚ) ≤ n := Nat.cast_le.mpr hk_le
-    linarith
-  have hid := congrArg (Nat.cast (R := ℚ)) (choose_identity n k hk_le)
-  push_cast at hid
-  rw [Nat.cast_sub (by omega)] at hid
-  push_cast at hid
-  rw [mul_div_assoc', eq_div_iff hden]
-  calc
-    3 ^ k * 2 ^ (n - k) * ((2 * n + 1).choose k : ℚ) * ((2 * n - k).choose (n - k) : ℚ) *
-        (2 * (n : ℚ) + 1 - k)
-      = 3 ^ k * 2 ^ (n - k) *
-          ((2 * (n : ℚ) + 1 - k) * (((2 * n + 1).choose k : ℚ) * ((2 * n - k).choose (n - k) : ℚ))) := by ring
-    _ = 3 ^ k * 2 ^ (n - k) *
-          ((2 * (n : ℚ) + 1) * (((2 * n).choose n : ℚ) * (n.choose k : ℚ))) := by rw [hid]
-    _ = (2 * (n : ℚ) + 1) * ((2 * n).choose n : ℚ) * ((n.choose k : ℚ) * 3 ^ k * 2 ^ (n - k)) := by ring
+  have hA : ((2 * (k + d) + 1).factorial : ℚ) ≠ 0 := by positivity
+  have hB : (k.factorial : ℚ) ≠ 0 := by positivity
+  have hC : (d.factorial : ℚ) ≠ 0 := by positivity
+  have hE : ((k + d).factorial : ℚ) ≠ 0 := by positivity
+  have hF : ((k + 2 * d).factorial : ℚ) ≠ 0 := by positivity
+  have hG : ((k : ℚ) + 2 * d + 1) ≠ 0 := by positivity
+  have hH : (2 * ((k : ℚ) + d) + 1) = 2 * k + 2 * d + 1 := by ring
+  field_simp
+  ring
 
-private lemma I_rec1 (n : ℕ) (hn : 1 ≤ n) :
-    (8 * (n : ℚ) + 4) * I n + 9 * (n : ℚ) * I (n - 1) = 7 * (5 : ℚ) ^ n := by
-  have hsplit : (8 * (n : ℚ) + 4) * I n =
-      4 * (5 : ℚ) ^ n + ∑ j ∈ Finset.range n, 12 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - j) := by
-    unfold I
-    rw [Finset.mul_sum]
-    have hterm : ∑ k ∈ Finset.range (n + 1), (8 * (n : ℚ) + 4) * (c n k / (2 * (n : ℚ) + 1 - k)) =
-        ∑ k ∈ Finset.range (n + 1), (4 * c n k + 4 * (k : ℚ) * c n k / (2 * (n : ℚ) + 1 - k)) := by
-      refine Finset.sum_congr rfl fun k hk => ?_
-      have hk_le : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      have hden : 2 * (n : ℚ) + 1 - k ≠ 0 := by
-        have : (k : ℚ) ≤ n := Nat.cast_le.mpr hk_le
-        linarith
-      calc
-        (8 * (n : ℚ) + 4) * (c n k / (2 * (n : ℚ) + 1 - k))
-          = (4 * (2 * (n : ℚ) + 1 - k) * c n k + 4 * (k : ℚ) * c n k) / (2 * (n : ℚ) + 1 - k) := by
-              ring
-        _ = 4 * c n k * ((2 * (n : ℚ) + 1 - k) / (2 * (n : ℚ) + 1 - k)) +
-              4 * (k : ℚ) * c n k / (2 * (n : ℚ) + 1 - k) := by ring
-        _ = 4 * c n k + 4 * (k : ℚ) * c n k / (2 * (n : ℚ) + 1 - k) := by
-              rw [div_self hden, mul_one]
-    rw [hterm, Finset.sum_add_distrib]
-    have h4 : ∑ k ∈ Finset.range (n + 1), 4 * c n k = 4 * (5 : ℚ) ^ n := by
-      rw [← Finset.mul_sum, sum_c]
-    rw [h4]
-    congr 1
-    rw [Finset.sum_range_succ']
-    simp only [Nat.cast_zero, mul_zero, zero_mul, zero_div, add_zero]
-    refine Finset.sum_congr rfl fun j hj => ?_
-    have hj_lt : j < n := Finset.mem_range.mp hj
-    have hc := c_succ_n n j hn hj_lt
-    push_cast
-    have hden : 2 * (n : ℚ) + 1 - ((j : ℚ) + 1) = 2 * (n : ℚ) - j := by ring
-    rw [hden]
-    calc
-      4 * ((j : ℚ) + 1) * c n (j + 1) / (2 * (n : ℚ) - j)
-        = 4 * ((j + 1 : ℚ) * c n (j + 1)) / (2 * (n : ℚ) - j) := by ring
-      _ = 4 * (3 * (n : ℚ) * c (n - 1) j) / (2 * (n : ℚ) - j) := by rw [hc]
-      _ = 12 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - j) := by ring
-  have hIprev : 9 * (n : ℚ) * I (n - 1) =
-      ∑ j ∈ Finset.range n, 9 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - 1 - j) := by
-    unfold I
-    have hn1 : n - 1 + 1 = n := by omega
-    rw [hn1, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    have hcast : ((n - 1 : ℕ) : ℚ) = (n : ℚ) - 1 := by
-      rw [Nat.cast_sub hn]
-      push_cast
-      ring
-    rw [hcast]
-    ring
-  have h5 : 3 * (5 : ℚ) ^ n = ∑ j ∈ Finset.range n, 15 * c (n - 1) j := by
-    have hpow : (5 : ℚ) ^ n = 5 * (5 : ℚ) ^ (n - 1) := by
-      have hn1 : n = (n - 1) + 1 := by omega
-      conv_lhs => rw [hn1, pow_succ']
-    have hsum := sum_c (n - 1)
-    have hn1 : n - 1 + 1 = n := by omega
-    rw [hn1] at hsum
-    rw [hpow, ← hsum, Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => by ring
-  let G : ℕ → ℚ := fun j => -(6 * (j : ℚ) * c (n - 1) j / (2 * (n : ℚ) - j))
-  have htel : ∑ j ∈ Finset.range n,
-      (12 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - j) +
-        9 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - 1 - j) - 15 * c (n - 1) j) =
-      ∑ j ∈ Finset.range n, (G (j + 1) - G j) := by
-    refine Finset.sum_congr rfl fun j hj => ?_
-    have hj_lt : j < n := Finset.mem_range.mp hj
-    have hj_le : j ≤ n - 1 := by omega
-    have hstep := c_step (n - 1) j hj_le
-    have hcast : ((n - 1 : ℕ) : ℚ) = (n : ℚ) - 1 := by
-      rw [Nat.cast_sub hn]
-      push_cast
-      ring
-    rw [hcast] at hstep
-    have hd1 : 2 * (n : ℚ) - j ≠ 0 := by
-      have : (j : ℚ) + 1 ≤ n := by exact_mod_cast hj_lt
-      linarith
-    have hd2 : 2 * (n : ℚ) - 1 - j ≠ 0 := by
-      have : (j : ℚ) + 1 ≤ n := by exact_mod_cast hj_lt
-      linarith
-    dsimp only [G]
-    push_cast
-    have hd2' : 2 * (n : ℚ) - ((j : ℚ) + 1) = 2 * (n : ℚ) - 1 - j := by ring
-    rw [hd2']
-    have hA : 12 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - j) -
-        6 * (j : ℚ) * c (n - 1) j / (2 * (n : ℚ) - j) = 6 * c (n - 1) j := by
-      calc
-        12 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - j) -
-            6 * (j : ℚ) * c (n - 1) j / (2 * (n : ℚ) - j)
-          = 6 * c (n - 1) j * ((2 * (n : ℚ) - j) / (2 * (n : ℚ) - j)) := by ring
-        _ = 6 * c (n - 1) j := by rw [div_self hd1, mul_one]
-    have hB : 9 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - 1 - j) +
-        6 * ((j : ℚ) + 1) * c (n - 1) (j + 1) / (2 * (n : ℚ) - 1 - j) = 9 * c (n - 1) j := by
-      have hmul : 6 * ((j : ℚ) + 1) * c (n - 1) (j + 1) =
-          9 * ((n : ℚ) - 1 - j) * c (n - 1) j := by
-        linear_combination 3 * hstep
-      calc
-        9 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - 1 - j) +
-            6 * ((j : ℚ) + 1) * c (n - 1) (j + 1) / (2 * (n : ℚ) - 1 - j)
-          = (9 * (n : ℚ) * c (n - 1) j + 9 * ((n : ℚ) - 1 - j) * c (n - 1) j) /
-              (2 * (n : ℚ) - 1 - j) := by rw [hmul]; ring
-        _ = 9 * c (n - 1) j * ((2 * (n : ℚ) - 1 - j) / (2 * (n : ℚ) - 1 - j)) := by ring
-        _ = 9 * c (n - 1) j := by rw [div_self hd2, mul_one]
-    linear_combination hA + hB
-  have hsumG : ∑ j ∈ Finset.range n, (G (j + 1) - G j) = G n - G 0 :=
-    Finset.sum_range_sub G n
-  have hG0 : G 0 = 0 := by simp [G]
-  have hGn : G n = 0 := by
-    simp only [G]
-    unfold c
-    rw [Nat.choose_eq_zero_of_lt (by omega)]
+noncomputable def S (m : ℕ) : ℚ := ∑ k ∈ range (m + 1), Fq m k
+
+theorem Fq_of_lt (m k : ℕ) (h : m < k) : Fq m k = 0 := by
+  unfold Fq; rw [if_neg (by omega)]
+
+theorem Hh_pos (k d : ℕ) : 0 < Hh k d := by
+  unfold Hh; positivity
+
+theorem step_d (k d : ℕ) :
+    Hh k (d + 1) = (2 * ((2 * (k : ℚ) + 2 * d + 3) * ((2 * k + 2 * d + 2) * ((k : ℚ) + 2 * d + 1))))
+      / (((d : ℚ) + 1) * ((k + d + 1) * ((k : ℚ) + 2 * d + 3))) * Hh k d := by
+  have a3 : ((2 * k + 2 * (d + 1) + 1).factorial : ℚ)
+      = (2 * k + 2 * d + 3) * ((2 * k + 2 * d + 2) * ((2 * k + 2 * d + 1).factorial : ℚ)) := by
+    rw [show 2 * k + 2 * (d + 1) + 1 = (2 * k + 2 * d + 1) + 1 + 1 by ring]
+    simp only [Nat.factorial_succ]; push_cast; ring
+  have d1 : (((d + 1).factorial : ℕ) : ℚ) = (d + 1) * (d.factorial : ℚ) := by
+    simp only [Nat.factorial_succ]; push_cast; ring
+  have e1 : (((k + (d + 1)).factorial : ℕ) : ℚ) = (k + d + 1) * ((k + d).factorial : ℚ) := by
+    rw [show k + (d + 1) = (k + d) + 1 by ring]
+    simp only [Nat.factorial_succ]; push_cast; ring
+  have hA : ((2 * k + 2 * d + 1).factorial : ℚ) ≠ 0 := by positivity
+  have hB : (k.factorial : ℚ) ≠ 0 := by positivity
+  have hC : (d.factorial : ℚ) ≠ 0 := by positivity
+  have hE : ((k + d).factorial : ℚ) ≠ 0 := by positivity
+  unfold Hh
+  rw [a3, d1, e1]
+  push_cast
+  have q1 : ((k : ℚ) + 2 * d + 1) ≠ 0 := by positivity
+  have q2 : ((k : ℚ) + 2 * (d + 1) + 1) ≠ 0 := by positivity
+  have q3 : ((d : ℚ) + 1) ≠ 0 := by positivity
+  have q4 : ((k : ℚ) + d + 1) ≠ 0 := by positivity
+  have q5 : ((k : ℚ) + 2 * d + 3) ≠ 0 := by positivity
+  field_simp
+  ring
+
+theorem step_k (k d : ℕ) :
+    Hh (k + 1) d = (3 * ((2 * (k : ℚ) + 2 * d + 3) * ((2 * k + 2 * d + 2) * ((k : ℚ) + 2 * d + 1))))
+      / (((k : ℚ) + 1) * ((k + d + 1) * ((k : ℚ) + 2 * d + 2))) * Hh k d := by
+  have a3 : ((2 * (k + 1) + 2 * d + 1).factorial : ℚ)
+      = (2 * k + 2 * d + 3) * ((2 * k + 2 * d + 2) * ((2 * k + 2 * d + 1).factorial : ℚ)) := by
+    rw [show 2 * (k + 1) + 2 * d + 1 = (2 * k + 2 * d + 1) + 1 + 1 by ring]
+    simp only [Nat.factorial_succ]; push_cast; ring
+  have k1 : (((k + 1).factorial : ℕ) : ℚ) = (k + 1) * (k.factorial : ℚ) := by
+    simp only [Nat.factorial_succ]; push_cast; ring
+  have e1 : (((k + 1 + d).factorial : ℕ) : ℚ) = (k + d + 1) * ((k + d).factorial : ℚ) := by
+    rw [show k + 1 + d = (k + d) + 1 by ring]
+    simp only [Nat.factorial_succ]; push_cast; ring
+  have hA : ((2 * k + 2 * d + 1).factorial : ℚ) ≠ 0 := by positivity
+  have hB : (k.factorial : ℚ) ≠ 0 := by positivity
+  have hC : (d.factorial : ℚ) ≠ 0 := by positivity
+  have hE : ((k + d).factorial : ℚ) ≠ 0 := by positivity
+  unfold Hh
+  rw [a3, k1, e1]
+  push_cast
+  have q1 : ((k : ℚ) + 2 * d + 1) ≠ 0 := by positivity
+  have q2 : ((k : ℚ) + 1 + 2 * d + 1) ≠ 0 := by positivity
+  have q3 : ((k : ℚ) + 1) ≠ 0 := by positivity
+  have q4 : ((k : ℚ) + d + 1) ≠ 0 := by positivity
+  have q5 : ((k : ℚ) + 2 * d + 2) ≠ 0 := by positivity
+  field_simp
+  ring
+
+/-- the boundary identity at k = N + 1 and N + 2 -/
+theorem boundary (N : ℕ) :
+    R1 N 0 * Hh (N + 1) 1
+      + 2 * ((N : ℚ) + 2) * (Hh (N + 1) 1 + Hh (N + 2) 0)
+      + (-31 * ((N : ℚ) + 2) + 20) * Hh (N + 1) 0 = 0 := by
+  have s1 := step_d (N + 1) 0
+  have s2 := step_k (N + 1) 0
+  simp only [Nat.zero_add, Nat.cast_zero, mul_zero, add_zero] at s1 s2
+  have e : N + 1 + 1 = N + 2 := by ring
+  rw [e] at s2
+  rw [s1, s2]
+  unfold R1
+  push_cast
+  have hp : 0 < Hh (N + 1) 0 := Hh_pos _ _
+  have h1 : ((N : ℚ) + 1) ≠ 0 := by positivity
+  have h2 : ((N : ℚ) + 2) ≠ 0 := by positivity
+  have h3 : ((N : ℚ) + 3) ≠ 0 := by positivity
+  have h4 : ((N : ℚ) + 4) ≠ 0 := by positivity
+  have h5 : (2 * (N : ℚ) + 5) ≠ 0 := by positivity
+  have h6 : ((N : ℚ) + 1 + 1) ≠ 0 := by positivity
+  have h7 : ((N : ℚ) + 1 + 2) ≠ 0 := by positivity
+  have h8 : ((N : ℚ) + 1 + 3) ≠ 0 := by positivity
+  have h9 : (2 * (N : ℚ) + 2 + 3) ≠ 0 := by positivity
+  have h10 : (2 * ((0 : ℚ)) + (N + 1) + 1) ≠ 0 := by positivity
+  field_simp
+  ring
+
+
+noncomputable def Gk (N k : ℕ) : ℚ :=
+  if k ≤ N then R0 (k : ℚ) ((N - k : ℕ) : ℚ) * Fq (N + 2) k else R1 (N : ℚ) 0 * Fq (N + 2) k
+
+theorem ptwise_sum (N k : ℕ) (hk : k ≤ N) :
+    2 * ((N : ℚ) + 2) * Fq (N + 2) k + (-31 * ((N : ℚ) + 2) + 20) * Fq (N + 1) k
+      + (-180 * ((N : ℚ) + 2) + 90) * Fq N k = Gk N (k + 1) - Gk N k := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
+  have f2 : Fq (k + d + 2) k = Hh k (d + 2) := by
+    rw [show k + d + 2 = k + (d + 2) by ring]; exact Fq_eq k (d + 2)
+  have f1 : Fq (k + d + 1) k = Hh k (d + 1) := by
+    rw [show k + d + 1 = k + (d + 1) by ring]; exact Fq_eq k (d + 1)
+  have f0 : Fq (k + d) k = Hh k d := Fq_eq k d
+  have g0 : Gk (k + d) k = R0 (k : ℚ) (d : ℚ) * Hh k (d + 2) := by
+    unfold Gk
+    rw [if_pos (by omega), show k + d - k = d by omega, f2]
+  have g1 : Gk (k + d) (k + 1) = R1 (k : ℚ) (d : ℚ) * Hh (k + 1) (d + 1) := by
+    unfold Gk
+    rcases d with _ | d
+    · rw [if_neg (by omega)]
+      have h : Fq (k + 0 + 2) (k + 1) = Hh (k + 1) 1 := by
+        rw [show k + 0 + 2 = (k + 1) + 1 by ring]; exact Fq_eq (k + 1) 1
+      rw [h]
+      simp
+    · rw [if_pos (by omega), show k + (d + 1) - (k + 1) = d by omega]
+      have h : Fq (k + (d + 1) + 2) (k + 1) = Hh (k + 1) (d + 2) := by
+        rw [show k + (d + 1) + 2 = (k + 1) + (d + 2) by ring]; exact Fq_eq (k + 1) (d + 2)
+      rw [h]
+      have hs := R_shift k d
+      push_cast at hs ⊢
+      rw [hs]
+  rw [f2, f1, f0, g0, g1]
+  push_cast
+  exact ptwise k d
+
+theorem rec_q (N : ℕ) :
+    2 * ((N : ℚ) + 2) * S (N + 2) + (-31 * ((N : ℚ) + 2) + 20) * S (N + 1)
+      + (-180 * ((N : ℚ) + 2) + 90) * S N = 0 := by
+  have hS2 : S (N + 2) = ∑ k ∈ range (N + 1), Fq (N + 2) k + Fq (N + 2) (N + 1) + Fq (N + 2) (N + 2) := by
+    unfold S
+    rw [Finset.sum_range_succ, Finset.sum_range_succ]
+  have hS1 : S (N + 1) = ∑ k ∈ range (N + 1), Fq (N + 1) k + Fq (N + 1) (N + 1) := by
+    unfold S
+    exact Finset.sum_range_succ _ _
+  have hS0 : S N = ∑ k ∈ range (N + 1), Fq N k := rfl
+  have htel : ∑ k ∈ range (N + 1),
+      (2 * ((N : ℚ) + 2) * Fq (N + 2) k + (-31 * ((N : ℚ) + 2) + 20) * Fq (N + 1) k
+        + (-180 * ((N : ℚ) + 2) + 90) * Fq N k)
+      = Gk N (N + 1) - Gk N 0 := by
+    rw [← Finset.sum_range_sub (fun k => Gk N k) (N + 1)]
+    refine Finset.sum_congr rfl (fun k hk => ?_)
+    rw [Finset.mem_range] at hk
+    exact ptwise_sum N k (by omega)
+  have hsplit : ∑ k ∈ range (N + 1),
+      (2 * ((N : ℚ) + 2) * Fq (N + 2) k + (-31 * ((N : ℚ) + 2) + 20) * Fq (N + 1) k
+        + (-180 * ((N : ℚ) + 2) + 90) * Fq N k)
+      = 2 * ((N : ℚ) + 2) * ∑ k ∈ range (N + 1), Fq (N + 2) k
+        + (-31 * ((N : ℚ) + 2) + 20) * ∑ k ∈ range (N + 1), Fq (N + 1) k
+        + (-180 * ((N : ℚ) + 2) + 90) * ∑ k ∈ range (N + 1), Fq N k := by
+    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
+      ← Finset.mul_sum]
+  have hG0 : Gk N 0 = 0 := by
+    unfold Gk R0
     simp
-  rw [hG0, hGn, sub_zero] at hsumG
-  rw [hsumG] at htel
-  have hdiff : (8 * (n : ℚ) + 4) * I n + 9 * (n : ℚ) * I (n - 1) - 7 * (5 : ℚ) ^ n = 0 := by
-    calc
-      (8 * (n : ℚ) + 4) * I n + 9 * (n : ℚ) * I (n - 1) - 7 * (5 : ℚ) ^ n
-        = (4 * (5 : ℚ) ^ n +
-            ∑ j ∈ Finset.range n, 12 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - j)) +
-          ∑ j ∈ Finset.range n, 9 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - 1 - j) -
-          (4 * (5 : ℚ) ^ n + 3 * (5 : ℚ) ^ n) := by rw [hsplit, hIprev]; ring
-      _ = ∑ j ∈ Finset.range n,
-            (12 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - j) +
-              9 * (n : ℚ) * c (n - 1) j / (2 * (n : ℚ) - 1 - j) - 15 * c (n - 1) j) := by
-          rw [h5]
-          simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]
-          ring
-      _ = 0 := htel
-  linear_combination hdiff
+  have hGN : Gk N (N + 1) = R1 (N : ℚ) 0 * Hh (N + 1) 1 := by
+    unfold Gk
+    rw [if_neg (by omega)]
+    have h : Fq (N + 2) (N + 1) = Hh (N + 1) 1 := by
+      rw [show N + 2 = (N + 1) + 1 by ring]; exact Fq_eq (N + 1) 1
+    rw [h]
+  have hF1 : Fq (N + 2) (N + 2) = Hh (N + 2) 0 := by
+    have := Fq_eq (N + 2) 0
+    simpa using this
+  have hF2 : Fq (N + 1) (N + 1) = Hh (N + 1) 0 := by
+    have := Fq_eq (N + 1) 0
+    simpa using this
+  have hF3 : Fq (N + 2) (N + 1) = Hh (N + 1) 1 := by
+    rw [show N + 2 = (N + 1) + 1 by ring]; exact Fq_eq (N + 1) 1
+  have hb := boundary N
+  rw [hG0, hGN, hsplit] at htel
+  rw [hS2, hS1, hS0, hF1, hF2, hF3]
+  linarith [htel, hb]
 
-private lemma central_binom_succ (m : ℕ) :
-    (m + 1) * (2 * (m + 1)).choose (m + 1) = 2 * (2 * m + 1) * (2 * m).choose m := by
-  have h1 := succ_mul_choose_eq' (2 * m + 1) m
-  have h2 := succ_mul_choose_eq' (2 * m) m
-  have h3 := Nat.choose_symm (by omega : m ≤ 2 * m + 1)
-  have hsub : 2 * m + 1 - m = m + 1 := by omega
-  rw [hsub] at h3
-  have h4 : 2 * (m + 1) = 2 * m + 1 + 1 := by ring
-  calc
-    (m + 1) * (2 * (m + 1)).choose (m + 1)
-      = (m + 1) * (2 * m + 1 + 1).choose (m + 1) := by rw [h4]
-    _ = (2 * m + 1 + 1) * (2 * m + 1).choose m := h1.symm
-    _ = 2 * ((m + 1) * (2 * m + 1).choose (m + 1)) := by rw [h3]; ring
-    _ = 2 * ((2 * m + 1) * (2 * m).choose m) := by rw [← h2]
-    _ = 2 * (2 * m + 1) * (2 * m).choose m := by ring
+end OMA.ZB
 
-end OMA.S_oeis_a386829_proof
+theorem a_cast (n : ℕ) : ((OMA.S_oeis_a386829.a n : ℕ) : ℚ) = OMA.ZB.S n := by
+  unfold OMA.S_oeis_a386829.a OMA.ZB.S
+  push_cast
+  refine Finset.sum_congr rfl (fun k hk => ?_)
+  rw [Finset.mem_range] at hk
+  unfold OMA.ZB.Fq
+  rw [if_pos (by omega)]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a386829.main := by
   intro n hn
-  have h1 := OMA.S_oeis_a386829_proof.I_rec1 n (by omega)
-  have h2 := OMA.S_oeis_a386829_proof.I_rec1 (n - 1) (by omega)
-  have hI_rec2 : (8 * (n : ℚ) + 4) * OMA.S_oeis_a386829_proof.I n +
-      (-31 * (n : ℚ) + 20) * OMA.S_oeis_a386829_proof.I (n - 1) -
-      45 * ((n : ℚ) - 1) * OMA.S_oeis_a386829_proof.I (n - 2) = 0 := by
-    have hsub1 : ((n - 1 : ℕ) : ℚ) = (n : ℚ) - 1 := by
-      rw [Nat.cast_sub (by omega)]
-      push_cast
-      ring
-    have hsub2 : n - 1 - 1 = n - 2 := by omega
-    have hpow : (5 : ℚ) ^ n = 5 * (5 : ℚ) ^ (n - 1) := by
-      have : n = (n - 1) + 1 := by omega
-      conv_lhs => rw [this, pow_succ']
-    rw [hsub1, hsub2] at h2
-    linear_combination h1 - 5 * h2 + 7 * hpow
-  have ha0 := OMA.S_oeis_a386829_proof.a_eq_mul_I n
-  have ha1 := OMA.S_oeis_a386829_proof.a_eq_mul_I (n - 1)
-  have ha2 := OMA.S_oeis_a386829_proof.a_eq_mul_I (n - 2)
-  have hsub1 : ((n - 1 : ℕ) : ℚ) = (n : ℚ) - 1 := by rw [Nat.cast_sub (by omega)]; push_cast; ring
-  have hsub2 : ((n - 2 : ℕ) : ℚ) = (n : ℚ) - 2 := by rw [Nat.cast_sub (by omega)]; push_cast; ring
-  rw [hsub1] at ha1
-  rw [hsub2] at ha2
-  have hc1 : (n : ℚ) * ((2 * n).choose n : ℚ) =
-      2 * (2 * (n : ℚ) - 1) * ((2 * (n - 1)).choose (n - 1) : ℚ) := by
-    have hm := OMA.S_oeis_a386829_proof.central_binom_succ (n - 1)
-    have hmeq : n - 1 + 1 = n := by omega
-    rw [hmeq] at hm
-    have hcast := congrArg (Nat.cast (R := ℚ)) hm
-    push_cast at hcast
-    rw [hsub1] at hcast
-    linear_combination hcast
-  have hc2 : ((n : ℚ) - 1) * ((2 * (n - 1)).choose (n - 1) : ℚ) =
-      2 * (2 * (n : ℚ) - 3) * ((2 * (n - 2)).choose (n - 2) : ℚ) := by
-    have hm := OMA.S_oeis_a386829_proof.central_binom_succ (n - 2)
-    have hmeq : n - 2 + 1 = n - 1 := by omega
-    rw [hmeq] at hm
-    have hcast := congrArg (Nat.cast (R := ℚ)) hm
-    push_cast at hcast
-    rw [hsub1, hsub2] at hcast
-    linear_combination hcast
-  have hgoal_q : 2 * (n : ℚ) * (OMA.S_oeis_a386829.a n : ℚ) +
-      (-31 * (n : ℚ) + 20) * (OMA.S_oeis_a386829.a (n - 1) : ℚ) +
-      90 * (-2 * (n : ℚ) + 1) * (OMA.S_oeis_a386829.a (n - 2) : ℚ) = 0 := by
-    have hmul : (2 * (n : ℚ) - 1) * ((2 * (n - 1)).choose (n - 1) : ℚ) *
-        ((8 * (n : ℚ) + 4) * OMA.S_oeis_a386829_proof.I n +
-          (-31 * (n : ℚ) + 20) * OMA.S_oeis_a386829_proof.I (n - 1) -
-          45 * ((n : ℚ) - 1) * OMA.S_oeis_a386829_proof.I (n - 2)) = 0 := by
-      rw [hI_rec2, mul_zero]
-    have hterm1 : (2 * (n : ℚ) - 1) * ((2 * (n - 1)).choose (n - 1) : ℚ) *
-        ((8 * (n : ℚ) + 4) * OMA.S_oeis_a386829_proof.I n) =
-        2 * (n : ℚ) * (OMA.S_oeis_a386829.a n : ℚ) := by
-      rw [ha0]
-      linear_combination -2 * (2 * (n : ℚ) + 1) * OMA.S_oeis_a386829_proof.I n * hc1
-    have hterm2 : (2 * (n : ℚ) - 1) * ((2 * (n - 1)).choose (n - 1) : ℚ) *
-        ((-31 * (n : ℚ) + 20) * OMA.S_oeis_a386829_proof.I (n - 1)) =
-        (-31 * (n : ℚ) + 20) * (OMA.S_oeis_a386829.a (n - 1) : ℚ) := by
-      rw [ha1]
-      ring
-    have hterm3 : (2 * (n : ℚ) - 1) * ((2 * (n - 1)).choose (n - 1) : ℚ) *
-        (45 * ((n : ℚ) - 1) * OMA.S_oeis_a386829_proof.I (n - 2)) =
-        -(90 * (-2 * (n : ℚ) + 1) * (OMA.S_oeis_a386829.a (n - 2) : ℚ)) := by
-      rw [ha2]
-      linear_combination 45 * (2 * (n : ℚ) - 1) * OMA.S_oeis_a386829_proof.I (n - 2) * hc2
-    linear_combination hmul - hterm1 - hterm2 + hterm3
-  exact_mod_cast hgoal_q
+  obtain ⟨N, rfl⟩ : ∃ N, n = N + 2 := ⟨n - 2, by omega⟩
+  rw [show N + 2 - 1 = N + 1 by omega, show N + 2 - 2 = N by omega]
+  have hq := OMA.ZB.rec_q N
+  have e0 := a_cast (N + 2)
+  have e1 := a_cast (N + 1)
+  have e2 := a_cast N
+  have key : ((2 * ((N + 2 : ℕ) : ℤ) * ((OMA.S_oeis_a386829.a (N + 2) : ℕ) : ℤ)
+      + (-31 * ((N + 2 : ℕ) : ℤ) + 20) * ((OMA.S_oeis_a386829.a (N + 1) : ℕ) : ℤ)
+      + 90 * (-2 * ((N + 2 : ℕ) : ℤ) + 1) * ((OMA.S_oeis_a386829.a N : ℕ) : ℤ) : ℤ) : ℚ) = 0 := by
+    push_cast
+    rw [e0, e1, e2]
+    linarith [hq]
+  exact_mod_cast key
